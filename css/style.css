@@ -856,3 +856,30 @@ textarea {
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.15);
 }
+/* Status real do pedido no historico */
+.pedido-topo h3.status-pedido {
+  background: rgba(230, 126, 34, 0.16);
+  color: #f39c4a;
+}
+.pedido-topo h3.status-pedido-preparo {
+  background: rgba(241, 196, 15, 0.16);
+  color: #f5d76e;
+}
+.pedido-topo h3.status-pedido-pronto {
+  background: rgba(46, 204, 113, 0.18);
+  color: #58d68d;
+}
+.status-progresso {
+  display: flex;
+  gap: 6px;
+  margin-bottom: calc(0.25rem * 3);
+}
+.status-progresso span {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: oklch(0.28 0.008 30);
+}
+.status-progresso span.ativo {
+  background: #e67e22;
+}
