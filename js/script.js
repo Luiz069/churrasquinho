@@ -93,6 +93,100 @@ function entrar() {
   iniciarApp();
 }
 
+
+// ================= HORÁRIO DE FUNCIONAMENTO =================
+// Terça a domingo, das 19h às 23h (segunda fechado).
+// Para mudar, edite só estas constantes.
+const HORARIO_ABERTURA = 19 * 60; // 19h00 em minutos
+const HORARIO_FECHAMENTO = 23 * 60; // 23h00 em minutos
+const DIAS_ABERTO = [0, 2, 3, 4, 5, 6]; // dom, ter, qua, qui, sex, sáb
+const NOMES_DIAS = [
+  "domingo",
+  "segunda",
+  "terça",
+  "quarta",
+  "quinta",
+  "sexta",
+  "sábado",
+];
+
+function agoraSaoPaulo() {
+  const partes = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date());
+
+  const mapa = {};
+
+  partes.forEach((parte) => (mapa[parte.type] = parte.value));
+
+  const dias = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+  return {
+    dia: dias[mapa.weekday],
+    minutos: (Number(mapa.hour) % 24) * 60 + Number(mapa.minute),
+  };
+}
+
+function estaAberto() {
+  const { dia, minutos } = agoraSaoPaulo();
+
+  return (
+    DIAS_ABERTO.includes(dia) &&
+    minutos >= HORARIO_ABERTURA &&
+    minutos < HORARIO_FECHAMENTO
+  );
+}
+
+function proximaAbertura() {
+  const { dia, minutos } = agoraSaoPaulo();
+
+  for (let i = 0; i < 8; i++) {
+    const diaTeste = (dia + i) % 7;
+
+    if (!DIAS_ABERTO.includes(diaTeste)) continue;
+
+    if (i === 0 && minutos >= HORARIO_ABERTURA) continue;
+
+    if (i === 0) return "hoje às 19h";
+
+    if (i === 1) return "amanhã às 19h";
+
+    return `${NOMES_DIAS[diaTeste]} às 19h`;
+  }
+
+  return "às 19h";
+}
+
+function atualizarStatusFuncionamento() {
+  const caixa = document.getElementById("status-funcionamento");
+
+  if (!caixa) return;
+
+  const texto = caixa.querySelector(".status-texto");
+
+  if (estaAberto()) {
+    caixa.classList.add("aberto");
+
+    caixa.classList.remove("fechado");
+
+    if (texto) {
+      texto.innerText = "Aberto agora · terça a domingo, das 19h às 23h";
+    }
+  } else {
+    caixa.classList.add("fechado");
+
+    caixa.classList.remove("aberto");
+
+    if (texto) {
+      texto.innerText = `Fechado agora · abrimos ${proximaAbertura()}`;
+    }
+  }
+}
+
 // ================= INICIAR APP =================
 
 function iniciarApp() {
@@ -158,6 +252,10 @@ function iniciarApp() {
   }
 
   // ================= RENDERS =================
+
+  atualizarStatusFuncionamento();
+
+  setInterval(atualizarStatusFuncionamento, 60000);
 
   iniciarCardapioFirebase();
   renderCarrinho();
@@ -798,6 +896,16 @@ function removerItem(i) {
 // ================= FINALIZAR PEDIDO =================
 
 function finalizarPedido() {
+  // ================= HORÁRIO =================
+
+  if (!estaAberto()) {
+    alert(
+      `Estamos fechados agora. Abrimos ${proximaAbertura()} (terça a domingo, das 19h às 23h). Seu carrinho fica salvo aqui!`,
+    );
+
+    return;
+  }
+
   // ================= CAMPOS =================
 
   const nome = (document.getElementById("c-nome")?.value || "").trim();
