@@ -1223,6 +1223,10 @@ function carregarHistorico() {
 }
 
 function renderizarHistorico(container, pedidosUsuario) {
+    // limpa antes de redesenhar: sem isso, cada atualizacao em
+    // tempo real acrescentava os cards de novo (pedido duplicado)
+    container.innerHTML = "";
+
     // ================= SEM PEDIDOS =================
 
     if (pedidosUsuario.length === 0) {
