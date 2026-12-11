@@ -17,7 +17,7 @@
 
 <body>
   <!-- LOGIN -->
-  <div class="login-bg-container" id="loginBox">
+  <div class="login-bg-container" id="loginBox" style="display: none">
     <div class="card-login">
       <div class="logo-area">
         <div class="logo-circle">
@@ -55,7 +55,7 @@
 
       <div class="cliente">
         <div class="perfil-avatar-inicio" id="avatar-letra-inicio"></div>
-        <span class="cliente-header" id="cliente-nome">Luiz</span>
+        <span class="cliente-header" id="cliente-nome">Visitante</span>
       </div>
     </header>
 
@@ -428,14 +428,14 @@
                 <h4 class="nome-cliente-sacola titulo-itens-sacola">
                   Nome *
                 </h4>
-                <input type="text" class="campo-text" id="c-nome" placeholder="Seu nome" />
+                <input type="text" class="campo-text" id="c-nome" placeholder="Seu nome" autocomplete="name" />
               </div>
 
               <div class="dados">
                 <h4 class="numero-cliente-sacola titulo-itens-sacola">
                   Telefone *
                 </h4>
-                <input type="text" class="campo-text" id="c-numero" placeholder="(99) 99999-9999" />
+                <input type="tel" class="campo-text" id="c-numero" placeholder="(99) 99999-9999" autocomplete="tel" inputmode="tel" />
               </div>
             </div>
 
