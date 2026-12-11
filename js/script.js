@@ -29,11 +29,10 @@ const db = firebase.firestore();
 function sair() {
   localStorage.removeItem("usuario");
 
-  mostrarToast("Logout realizado!");
+  mostrarToast("Dados removidos deste aparelho!");
 
-  auth.signOut().then(() => {
-    window.location.href = "index.html";
-  });
+  // O site abre direto no cardápio, como visitante.
+  window.location.href = "index.html";
 }
 
 // ========== TESTE COD Nfrango ==========
@@ -108,16 +107,16 @@ function iniciarApp() {
 
   const spanNome = document.getElementById("cliente-nome");
 
-  if (spanNome && user) {
-    spanNome.innerText = user.nome;
+  if (spanNome) {
+    spanNome.innerText = user ? user.nome : "Visitante";
   }
 
   // ================= BANNER NOME =================
 
   const bannerNome = document.getElementById("banner-nome");
 
-  if (bannerNome && user) {
-    bannerNome.innerText = `${user.nome}! 👋`;
+  if (bannerNome) {
+    bannerNome.innerText = user ? `${user.nome}! 👋` : "Olá! 👋";
   }
 
   // ================= INPUTS CARRINHO =================
@@ -799,21 +798,64 @@ function removerItem(i) {
 // ================= FINALIZAR PEDIDO =================
 
 function finalizarPedido() {
-  // ================= USUÁRIO =================
+  // ================= CAMPOS =================
 
-  const user = JSON.parse(localStorage.getItem("usuario"));
+  const nome = (document.getElementById("c-nome")?.value || "").trim();
 
-  if (!user) {
-    alert("Faça login!");
+  const numero = (document.getElementById("c-numero")?.value || "").replace(
+    /\D/g,
+    "",
+  );
+
+  // ============ IDENTIFICAÇÃO NO CARRINHO ============
+  // Sem tela de login: o pedido só finaliza com nome e
+  // telefone preenchidos aqui na sacola. Ao finalizar, os
+  // dados ficam salvos e já vêm preenchidos na próxima vez.
+
+  if (!nome) {
+    alert("Preencha seu nome para finalizar o pedido!");
+
+    document.getElementById("c-nome")?.focus();
 
     return;
   }
 
-  // ================= CAMPOS =================
+  if (numero.length < 10 || numero.length > 11) {
+    alert("Preencha um telefone válido com DDD para finalizar o pedido!");
 
-  const nome = document.getElementById("c-nome")?.value || "";
+    document.getElementById("c-numero")?.focus();
 
-  const numero = document.getElementById("c-numero")?.value || "";
+    return;
+  }
+
+  const userSalvo = JSON.parse(localStorage.getItem("usuario"));
+
+  const user = {
+    nome,
+
+    telefone: numero,
+
+    pedidos: userSalvo?.pedidos || [],
+  };
+
+  localStorage.setItem("usuario", JSON.stringify(user));
+
+  // atualiza nome no topo, banner e perfil
+  const spanNome = document.getElementById("cliente-nome");
+
+  if (spanNome) {
+    spanNome.innerText = user.nome;
+  }
+
+  const bannerNome = document.getElementById("banner-nome");
+
+  if (bannerNome) {
+    bannerNome.innerText = `${user.nome}! 👋`;
+  }
+
+  carregarDadosPerfil();
+
+  carregarHistorico();
 
   const observacao = document.getElementById("c-obs")?.value || "";
 
@@ -1523,19 +1565,9 @@ function formatarTelefone(numero) {
 // ================= AUTO LOGIN =================
 
 document.addEventListener("DOMContentLoaded", () => {
-  const usuarioSalvo = localStorage.getItem("usuario");
-
-  // se tiver usuário salvo
-  if (usuarioSalvo) {
-    iniciarApp();
-  } else {
-    // mostra login
-    const loginBox = document.getElementById("loginBox");
-
-    if (loginBox) {
-      loginBox.style.display = "flex";
-    }
-  }
+  // Abre direto no cardápio, sem tela de login.
+  // Nome e telefone só são pedidos ao finalizar, na sacola.
+  iniciarApp();
 
   // render carrinho
   renderCarrinho();
