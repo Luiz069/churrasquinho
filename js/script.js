@@ -957,7 +957,23 @@ function finalizarPedido() {
       criadoEm: firebase.firestore.FieldValue.serverTimestamp(),
     })
 
-    .then(() => {
+    .then((docRef) => {
+      // guarda o ID do pedido neste aparelho para o histórico
+      // buscar só os próprios pedidos, sem ler a coleção toda
+      try {
+        const meusPedidos =
+          JSON.parse(localStorage.getItem("meusPedidos")) || [];
+
+        meusPedidos.unshift({ id: docRef.id, telefone: user.telefone });
+
+        localStorage.setItem(
+          "meusPedidos",
+          JSON.stringify(meusPedidos.slice(0, 30)),
+        );
+      } catch (e) {}
+
+      carregarHistorico();
+
       // ================= WHATSAPP =================
 
       const mensagem = `*PEDIDO Nº ${numeroPedidoAleatorio}* 🍔
@@ -1129,14 +1145,36 @@ function selecionarConsumo(tipo) {
   }
 }
 
+// IDs dos pedidos feitos neste aparelho (salvos ao finalizar).
+// O historico busca cada pedido pelo ID, sem assinar a colecao
+// inteira — assim as regras do Firestore podem fechar a listagem
+// de pedidos para quem nao e admin.
+let historicoUnsubscribes = [];
+
 function carregarHistorico() {
   const user = JSON.parse(localStorage.getItem("usuario"));
-
-  if (!user) return;
 
   const container = document.getElementById("historico");
 
   if (!container) return;
+
+  // cancela assinaturas anteriores
+  historicoUnsubscribes.forEach((unsubscribe) => unsubscribe());
+
+  historicoUnsubscribes = [];
+
+  const meusPedidos = (
+    JSON.parse(localStorage.getItem("meusPedidos")) || []
+  ).filter(
+    (registro) =>
+      registro && registro.id && (!user || registro.telefone === user.telefone),
+  );
+
+  if (!user || meusPedidos.length === 0) {
+    renderizarHistorico(container, []);
+
+    return;
+  }
 
   container.innerHTML = `
 
@@ -1148,155 +1186,165 @@ function carregarHistorico() {
 
   `;
 
-  // 🔥 BUSCA TODOS OS PEDIDOS
+  const pedidosPorId = new Map();
 
-  db.collection("pedidos")
+  meusPedidos.forEach((registro) => {
+    const unsubscribe = db
+      .collection("pedidos")
+      .doc(registro.id)
+      .onSnapshot(
+        (doc) => {
+          if (doc.exists) {
+            pedidosPorId.set(registro.id, doc.data());
+          } else {
+            pedidosPorId.delete(registro.id);
+          }
 
-    .orderBy("criadoEm", "desc")
+          const pedidosUsuario = [...pedidosPorId.values()].sort((a, b) => {
+            const dataA = a.criadoEm?.toDate ? a.criadoEm.toDate() : 0;
 
-    .onSnapshot((snapshot) => {
-      container.innerHTML = "";
+            const dataB = b.criadoEm?.toDate ? b.criadoEm.toDate() : 0;
 
-      // filtra pedidos do usuário
+            return dataB - dataA;
+          });
 
-      const pedidosUsuario = [];
+          renderizarHistorico(container, pedidosUsuario);
+        },
+        () => {
+          // sem permissao ou pedido removido: ignora este ID
+          pedidosPorId.delete(registro.id);
 
-      snapshot.forEach((doc) => {
-        const pedido = doc.data();
+          renderizarHistorico(container, [...pedidosPorId.values()]);
+        },
+      );
 
-        // compatibilidade antiga e nova
+    historicoUnsubscribes.push(unsubscribe);
+  });
+}
 
-        if (
-          pedido.uid === user.telefone ||
-          pedido.numeroCelular === user.telefone
-        ) {
-          pedidosUsuario.push(pedido);
-        }
+function renderizarHistorico(container, pedidosUsuario) {
+    // ================= SEM PEDIDOS =================
+
+    if (pedidosUsuario.length === 0) {
+      container.innerHTML = `
+
+        <div class="historico-vazio">
+          <svg
+
+            xmlns="http://www.w3.org/2000/svg"
+
+            width="46"
+
+            height="46"
+
+            viewBox="0 0 24 24"
+
+            fill="none"
+
+            stroke="currentColor"
+
+            stroke-width="1.8"
+
+            stroke-linecap="round"
+
+            stroke-linejoin="round"
+
+          >
+
+            <circle cx="12" cy="12" r="10"></circle>
+
+            <polyline points="12 6 12 12 16 14"></polyline>
+
+          </svg>
+
+
+
+          <p>Nenhum pedido realizado ainda</p>
+
+
+
+        </div>
+
+      `;
+
+      return;
+    }
+
+    // ================= PEDIDOS =================
+
+    pedidosUsuario.forEach((pedido) => {
+      let itensHTML = "";
+
+      pedido.itens.forEach((item) => {
+        itensHTML += `
+
+          <div class="item-historico">
+
+            <div class="item-info">
+
+              <p class="item-nome-historico">${item.qtd}x ${item.nome}</p>
+
+
+
+              ${
+                item.adicionais?.length
+                  ? `
+
+              <p class="item-adicional-historico">+ ${item.adicionais.join(", ")}</p>
+
+              `
+                  : ""
+              } ${
+                item.obs
+                  ? `
+
+              <p class="observacao-historico-item">Obs: ${item.obs}</p>
+
+              `
+                  : ""
+              }
+
+            </div>
+
+          </div>
+
+        `;
       });
 
-      // ================= SEM PEDIDOS =================
+      const data = pedido.criadoEm
+        ? new Date(pedido.criadoEm.toDate()).toLocaleString()
+        : "";
 
-      if (pedidosUsuario.length === 0) {
-        container.innerHTML = `
+      container.innerHTML += `
+        <div class="pedido-card">
+          <div class="pedido-container">
 
-          <div class="historico-vazio">
-            <svg
+            <div class="pedido-topo">
+              <h3>Aguardando</h3>
 
-              xmlns="http://www.w3.org/2000/svg"
+              <span class="data-historico">
+                ${data}
+              </span>
+            </div>
 
-              width="46"
+            <div class="total-historico">
+              R$ ${pedido.total.toFixed(2)}
+            </div>
 
-              height="46"
+            <div class="itens-box">
+              ${itensHTML}
+            </div>
 
-              viewBox="0 0 24 24"
-
-              fill="none"
-
-              stroke="currentColor"
-
-              stroke-width="1.8"
-
-              stroke-linecap="round"
-
-              stroke-linejoin="round"
-
+            <button
+              class="btn-repetir"
+              onclick='repetirPedido(${JSON.stringify(pedido.itens)})'
             >
-
-              <circle cx="12" cy="12" r="10"></circle>
-
-              <polyline points="12 6 12 12 16 14"></polyline>
-
-            </svg>
-
-
-
-            <p>Nenhum pedido realizado ainda</p>
-
-
+              Repetir pedido
+            </button>
 
           </div>
-
-        `;
-
-        return;
-      }
-
-      // ================= PEDIDOS =================
-
-      pedidosUsuario.forEach((pedido) => {
-        let itensHTML = "";
-
-        pedido.itens.forEach((item) => {
-          itensHTML += `
-
-            <div class="item-historico">
-
-              <div class="item-info">
-
-                <p class="item-nome-historico">${item.qtd}x ${item.nome}</p>
-
-
-
-                ${
-                  item.adicionais?.length
-                    ? `
-
-                <p class="item-adicional-historico">+ ${item.adicionais.join(", ")}</p>
-
-                `
-                    : ""
-                } ${
-                  item.obs
-                    ? `
-
-                <p class="observacao-historico-item">Obs: ${item.obs}</p>
-
-                `
-                    : ""
-                }
-
-              </div>
-
-            </div>
-
-          `;
-        });
-
-        const data = pedido.criadoEm
-          ? new Date(pedido.criadoEm.toDate()).toLocaleString()
-          : "";
-
-        container.innerHTML += `
-          <div class="pedido-card">
-            <div class="pedido-container">
-
-              <div class="pedido-topo">
-                <h3>Aguardando</h3>
-
-                <span class="data-historico">
-                  ${data}
-                </span>
-              </div>
-
-              <div class="total-historico">
-                R$ ${pedido.total.toFixed(2)}
-              </div>
-
-              <div class="itens-box">
-                ${itensHTML}
-              </div>
-
-              <button
-                class="btn-repetir"
-                onclick='repetirPedido(${JSON.stringify(pedido.itens)})'
-              >
-                Repetir pedido
-              </button>
-
-            </div>
-          </div>
-        `;
-      });
+        </div>
+      `;
     });
 }
 
