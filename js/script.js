@@ -1315,16 +1315,33 @@ function renderizarHistorico(container, pedidosUsuario) {
         ? new Date(pedido.criadoEm.toDate()).toLocaleString()
         : "";
 
+      // status real do pedido, atualizado pelo painel em tempo real
+      const statusInfo = {
+        pendente: { rotulo: "Aguardando confirmação", etapa: 1 },
+        preparo: { rotulo: "Em preparo", etapa: 2 },
+        pronto: { rotulo: "Pronto!", etapa: 3 },
+      }[pedido.status] || { rotulo: pedido.status || "Aguardando", etapa: 1 };
+
+      const numeroPedido = pedido.pedidoNumero
+        ? `Pedido Nº ${pedido.pedidoNumero} · `
+        : "";
+
       container.innerHTML += `
         <div class="pedido-card">
           <div class="pedido-container">
 
             <div class="pedido-topo">
-              <h3>Aguardando</h3>
+              <h3 class="status-pedido status-pedido-${pedido.status || "pendente"}">${statusInfo.rotulo}</h3>
 
               <span class="data-historico">
-                ${data}
+                ${numeroPedido}${data}
               </span>
+            </div>
+
+            <div class="status-progresso" aria-label="Etapa ${statusInfo.etapa} de 3">
+              <span class="${statusInfo.etapa >= 1 ? "ativo" : ""}"></span>
+              <span class="${statusInfo.etapa >= 2 ? "ativo" : ""}"></span>
+              <span class="${statusInfo.etapa >= 3 ? "ativo" : ""}"></span>
             </div>
 
             <div class="total-historico">
