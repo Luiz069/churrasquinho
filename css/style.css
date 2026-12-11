@@ -883,3 +883,32 @@ textarea {
 .status-progresso span.ativo {
   background: #e67e22;
 }
+
+/* Horario de funcionamento */
+.status-funcionamento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: oklch(0.18 0.008 30);
+  border: 1px solid oklch(0.28 0.008 30);
+}
+.status-funcionamento .status-ponto {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #e74c3c;
+}
+.status-funcionamento.aberto .status-ponto {
+  background: #2ecc71;
+  box-shadow: 0 0 0 4px rgba(46, 204, 113, 0.18);
+}
+.status-funcionamento .status-texto {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: oklch(0.85 0.005 50);
+}
