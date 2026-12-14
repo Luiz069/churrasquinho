@@ -95,11 +95,15 @@ function entrar() {
 
 
 // ================= HORÁRIO DE FUNCIONAMENTO =================
-// Terça a domingo, das 19h às 23h (segunda fechado).
-// Para mudar, edite só estas constantes.
-const HORARIO_ABERTURA = 19 * 60; // 19h00 em minutos
-const HORARIO_FECHAMENTO = 23 * 60; // 23h00 em minutos
-const DIAS_ABERTO = [0, 2, 3, 4, 5, 6]; // dom, ter, qua, qui, sex, sáb
+// O horário é editável no painel admin (Horários de Funcionamento)
+// e fica salvo em config/horarios no Firestore. Se não der para
+// carregar, vale o padrão: terça a domingo, das 19h às 23h.
+let configHorario = {
+  dias: [0, 2, 3, 4, 5, 6], // dom, ter, qua, qui, sex, sáb
+  abertura: "19:00",
+  fechamento: "23:00",
+  datasFechadas: [],
+};
 const NOMES_DIAS = [
   "domingo",
   "segunda",
@@ -110,10 +114,39 @@ const NOMES_DIAS = [
   "sábado",
 ];
 
+function horaParaMinutos(hora) {
+  const [h, m] = String(hora || "0:0").split(":").map(Number);
+  return h * 60 + (m || 0);
+}
+
+function formatarHora(hora) {
+  const [h, m] = String(hora).split(":");
+  return m && m !== "00" ? `${Number(h)}h${m}` : `${Number(h)}h`;
+}
+
+function carregarHorarioFuncionamento() {
+  db.collection("config")
+    .doc("horarios")
+    .get()
+    .then((doc) => {
+      if (doc.exists) {
+        configHorario = { ...configHorario, ...doc.data() };
+      }
+      atualizarStatusFuncionamento();
+    })
+    .catch(() => {
+      // sem acesso à configuração: mantém o horário padrão
+      atualizarStatusFuncionamento();
+    });
+}
+
 function agoraSaoPaulo() {
   const partes = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
     weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
@@ -127,38 +160,50 @@ function agoraSaoPaulo() {
 
   return {
     dia: dias[mapa.weekday],
+    data: `${mapa.year}-${mapa.month}-${mapa.day}`,
     minutos: (Number(mapa.hour) % 24) * 60 + Number(mapa.minute),
   };
 }
 
+function dataISOdaquiA(dias) {
+  const { data } = agoraSaoPaulo();
+  const base = new Date(`${data}T12:00:00Z`);
+  base.setUTCDate(base.getUTCDate() + dias);
+  return base.toISOString().slice(0, 10);
+}
+
 function estaAberto() {
-  const { dia, minutos } = agoraSaoPaulo();
+  const { dia, data, minutos } = agoraSaoPaulo();
 
   return (
-    DIAS_ABERTO.includes(dia) &&
-    minutos >= HORARIO_ABERTURA &&
-    minutos < HORARIO_FECHAMENTO
+    configHorario.dias.includes(dia) &&
+    !configHorario.datasFechadas.includes(data) &&
+    minutos >= horaParaMinutos(configHorario.abertura) &&
+    minutos < horaParaMinutos(configHorario.fechamento)
   );
 }
 
 function proximaAbertura() {
   const { dia, minutos } = agoraSaoPaulo();
+  const hora = formatarHora(configHorario.abertura);
 
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 14; i++) {
     const diaTeste = (dia + i) % 7;
 
-    if (!DIAS_ABERTO.includes(diaTeste)) continue;
+    if (!configHorario.dias.includes(diaTeste)) continue;
 
-    if (i === 0 && minutos >= HORARIO_ABERTURA) continue;
+    if (configHorario.datasFechadas.includes(dataISOdaquiA(i))) continue;
 
-    if (i === 0) return "hoje às 19h";
+    if (i === 0 && minutos >= horaParaMinutos(configHorario.abertura)) continue;
 
-    if (i === 1) return "amanhã às 19h";
+    if (i === 0) return `hoje às ${hora}`;
 
-    return `${NOMES_DIAS[diaTeste]} às 19h`;
+    if (i === 1) return `amanhã às ${hora}`;
+
+    return `${NOMES_DIAS[diaTeste]} às ${hora}`;
   }
 
-  return "às 19h";
+  return `às ${hora}`;
 }
 
 function atualizarStatusFuncionamento() {
@@ -174,7 +219,7 @@ function atualizarStatusFuncionamento() {
     caixa.classList.remove("fechado");
 
     if (texto) {
-      texto.innerText = "Aberto agora · terça a domingo, das 19h às 23h";
+      texto.innerText = `Aberto agora · até às ${formatarHora(configHorario.fechamento)}`;
     }
   } else {
     caixa.classList.add("fechado");
@@ -254,6 +299,8 @@ function iniciarApp() {
   // ================= RENDERS =================
 
   atualizarStatusFuncionamento();
+
+  carregarHorarioFuncionamento();
 
   setInterval(atualizarStatusFuncionamento, 60000);
 
@@ -900,7 +947,7 @@ function finalizarPedido() {
 
   if (!estaAberto()) {
     alert(
-      `Estamos fechados agora. Abrimos ${proximaAbertura()} (terça a domingo, das 19h às 23h). Seu carrinho fica salvo aqui!`,
+      `Estamos fechados agora. Abrimos ${proximaAbertura()}. Seu carrinho fica salvo aqui!`,
     );
 
     return;
