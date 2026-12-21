@@ -1040,43 +1040,14 @@ function finalizarPedido() {
 
   let total = 0;
 
-  let textoItens = "";
 
   carrinho.forEach((item) => {
     const subtotal = item.precoUn * item.qtd;
 
     total += subtotal;
 
-    textoItens += `➡️ ${item.qtd}x ${item.nome}\n`;
-
-    // adicionais
-
-    if (item.adicionais?.length > 0) {
-      textoItens += `➕ ${item.adicionais.join(" | ")}\n`;
-    }
-
-    // observação
-
-    if (item.obs) {
-      textoItens += `📝 ${item.obs}\n`;
-    }
-
-    textoItens += "";
   });
 
-  // ================= EMOJIS =================
-
-  let emojiPagamento = "💳";
-
-  if (valorPagamento.includes("Pix")) {
-    emojiPagamento = "🏦";
-  }
-
-  if (valorPagamento.includes("Dinheiro")) {
-    emojiPagamento = "💵";
-  }
-
-  const emojiEntrega = metodoConsumo === "local" ? "🍽️" : "🏪";
 
   // ================= NÚMERO PEDIDO =================
 
@@ -1129,24 +1100,6 @@ function finalizarPedido() {
 
       carregarHistorico();
 
-      // ================= WHATSAPP =================
-
-      const mensagem = `*PEDIDO Nº ${numeroPedidoAleatorio}* 🍔
-👤 *Cliente:* ${nome}
-
-📦 *Itens:*
-    ${textoItens}
-${emojiPagamento} *Pagamento:* ${valorPagamento}
-${troco ? `💵 Troco para: R$ ${troco}` : ""}
-${emojiEntrega} *Consumo:* ${metodoConsumo === "local" ? "Comer no local" : "Retirada"}
-⏱️ Estimativa: 35~45 min
-💰 *Total: R$ ${total.toFixed(2)}*
-
-Obrigado pela preferência 😉`;
-
-      const numeroLanchonete = "559885213506";
-
-      const url = `https://wa.me/${numeroLanchonete}?text=${encodeURIComponent(mensagem)}`;
 
       // ================= RESET CARRINHO =================
 
@@ -1212,13 +1165,8 @@ Obrigado pela preferência 😉`;
         taxaCredito.style.display = "none";
       }
 
-      mostrarToast("Pedido realizado com sucesso!");
+      mostrarToast("Pedido enviado! A confirmação chega no seu WhatsApp.");
 
-      // ================= ABRIR WHATSAPP =================
-
-      setTimeout(() => {
-        window.location.href = url;
-      }, 1500);
     })
 
     .catch((error) => {
