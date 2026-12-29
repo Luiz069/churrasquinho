@@ -1009,14 +1009,24 @@
 
         <!-- CONTEÚDO -->
         <div class="perfil-content">
+          <!-- LOGIN (sem identificação salva) -->
+          <div class="perfil-login" id="perfil-login" style="display:none">
+            <p>Entre com seu nome e telefone para ver seu perfil e o histórico de pedidos.</p>
+            <label>Nome</label>
+            <input type="text" id="perfil-login-nome" placeholder="Seu nome" autocomplete="name" />
+            <label>Telefone (WhatsApp)</label>
+            <input type="tel" id="perfil-login-telefone" placeholder="(98) 99999-9999" autocomplete="tel" inputmode="tel" />
+            <button class="btn-perfil-login" onclick="entrarPeloPerfil()">Entrar</button>
+          </div>
+
           <!-- CARD USUÁRIO -->
           <div class="perfil-user-card">
             <div class="perfil-dados">
               <div class="perfil-avatar" id="avatar-letra-perfil"></div>
 
               <div class="perfil-user-info">
-                <h3 id="perfil-nome">Luiz</h3>
-                <p id="perfil-telefone">(98) 98530-1953</p>
+                <h3 id="perfil-nome">Visitante</h3>
+                <p id="perfil-telefone"></p>
               </div>
 
               <button class="editar-perfil-btn" onclick="abrirModalPerfil()" alt="Editar perfil">

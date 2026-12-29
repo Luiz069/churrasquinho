@@ -912,3 +912,8 @@ textarea {
   font-weight: 600;
   color: oklch(0.85 0.005 50);
 }
+
+.perfil-login p{color:#b8b0a6;font-size:.92rem;margin-bottom:16px}
+.perfil-login label{display:block;color:#f5f0e8;font-size:.85rem;font-weight:600;margin:12px 0 6px}
+.perfil-login input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #3a332c;border-radius:12px;background:#221d18;color:#fff;font:inherit}
+.btn-perfil-login{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#e67e22;color:#fff;font:inherit;font-weight:700;cursor:pointer}

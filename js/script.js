@@ -1653,6 +1653,15 @@ function fecharPerfil() {
 function carregarDadosPerfil() {
   const user = JSON.parse(localStorage.getItem("usuario"));
 
+  // Sem identificação salva: mostra o login, não o perfil vazio.
+  const blocoLogin = document.getElementById("perfil-login");
+  const cardUsuario = document.querySelector(".perfil-user-card");
+  const historico = document.querySelector(".historico-container");
+  const rodape = document.querySelector(".perfil-footer");
+  if (blocoLogin) blocoLogin.style.display = user ? "none" : "block";
+  if (cardUsuario) cardUsuario.style.display = user ? "" : "none";
+  if (historico) historico.style.display = user ? "" : "none";
+  if (rodape) rodape.style.display = user ? "" : "none";
   if (!user) return;
 
   const nome = document.getElementById("perfil-nome");
@@ -1682,6 +1691,25 @@ function carregarDadosPerfil() {
   if (avatarInicio) {
     avatarInicio.innerText = inicial;
   }
+}
+
+
+function entrarPeloPerfil() {
+  const nome = document.getElementById("perfil-login-nome").value.trim();
+  const telefone = document
+    .getElementById("perfil-login-telefone")
+    .value.replace(/\D/g, "");
+  if (!nome) return alert("Digite seu nome.");
+  if (telefone.length < 10 || telefone.length > 11)
+    return alert("Digite um telefone válido com DDD.");
+  localStorage.setItem("usuario", JSON.stringify({ nome, telefone, pedidos: [] }));
+  mostrarToast("Login realizado com sucesso!");
+  carregarDadosPerfil();
+  carregarHistorico();
+  const cNome = document.getElementById("c-nome");
+  const cNumero = document.getElementById("c-numero");
+  if (cNome) cNome.value = nome;
+  if (cNumero) cNumero.value = telefone;
 }
 
 // ================= EDITAR PERFIL =================
